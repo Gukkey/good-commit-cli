@@ -110,13 +110,31 @@ public final class GitRunner {
 
     /** The staged file list with change kinds, for example {@code M\tpath}. */
     public static String stagedNameStatus() {
-        Result result = runQuiet("diff", "--cached", "--name-status");
+        String root = workTreeRoot();
+        List<String> args = new ArrayList<>();
+        if (root != null && !root.trim().isEmpty()) {
+            args.add("-C");
+            args.add(root.trim());
+        }
+        args.add("diff");
+        args.add("--cached");
+        args.add("--name-status");
+        Result result = runQuiet(args.toArray(new String[0]));
         return result.isSuccess() ? result.stdout : "";
     }
 
     /** The staged change summary ({@code 3 files changed, ...}). */
     public static String stagedStat() {
-        Result result = runQuiet("diff", "--cached", "--stat");
+        String root = workTreeRoot();
+        List<String> args = new ArrayList<>();
+        if (root != null && !root.trim().isEmpty()) {
+            args.add("-C");
+            args.add(root.trim());
+        }
+        args.add("diff");
+        args.add("--cached");
+        args.add("--stat");
+        Result result = runQuiet(args.toArray(new String[0]));
         return result.isSuccess() ? result.stdout.trim() : "";
     }
 
@@ -125,7 +143,14 @@ public final class GitRunner {
      * and truncated to {@code maxChars} characters.
      */
     public static String stagedDiff(int maxChars) {
-        List<String> args = new ArrayList<>(Arrays.asList("diff", "--cached", "--", "."));
+        String root = workTreeRoot();
+        List<String> args = new ArrayList<>();
+        if (root != null && !root.trim().isEmpty()) {
+            args.add("-C");
+            args.add(root.trim());
+        }
+        args.add("diff");
+        args.add("--cached");
         args.addAll(Arrays.asList(DIFF_EXCLUDES));
         Result result = runQuiet(args.toArray(new String[0]));
         if (!result.isSuccess()) {
@@ -173,14 +198,25 @@ public final class GitRunner {
 
     /** Creates a commit with the given message and passes every extra flag as its own argument. */
     public static Result commit(String message, List<String> gitFlags) throws IOException, InterruptedException {
-        List<String> args = new ArrayList<>();
-        args.add("commit");
-        args.add("-m");
-        args.add(message);
-        if (gitFlags != null) {
-            args.addAll(gitFlags);
+        // Write the message to a temp file and use -F. Passing a multi-line message through
+        // -m on Windows can be mangled by the command-line quoting rules (newlines are not
+        // treated as separators by the C runtime, but Java's ProcessBuilder may not quote
+        // them), which makes git read the body lines as extra pathspecs.
+        java.io.File messageFile = java.io.File.createTempFile("good-commit-", ".msg");
+        try {
+            java.nio.file.Files.writeString(messageFile.toPath(), message == null ? "" : message,
+                    StandardCharsets.UTF_8);
+            List<String> args = new ArrayList<>();
+            args.add("commit");
+            args.add("-F");
+            args.add(messageFile.getAbsolutePath());
+            if (gitFlags != null) {
+                args.addAll(gitFlags);
+            }
+            return run(args.toArray(new String[0]));
+        } finally {
+            messageFile.delete();
         }
-        return run(args.toArray(new String[0]));
     }
 
     /** Replaces likely secrets so they are not sent to the model with the diff. */

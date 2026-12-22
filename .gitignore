@@ -11,3 +11,4 @@ good-commit/*.nupkg
 BUILDING.md
 
 manifests/
+.good-commit.md

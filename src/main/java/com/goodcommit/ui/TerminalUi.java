@@ -346,9 +346,28 @@ public final class TerminalUi {
     private static void renderPicker(PrintWriter writer, String title, List<String> labels,
                                      List<Integer> visible, int position, String filter,
                                      String footer, boolean color) {
+        Terminal current = terminal();
+        int rows = (current == null) ? 24 : Math.max(8, current.getSize().getRows());
+        int pageSize = Math.max(5, Math.min(20, rows - 8));
+        if (visible.isEmpty()) {
+            pageSize = 1;
+        }
+        int start = 0;
+        if (!visible.isEmpty()) {
+            start = position - pageSize / 2;
+            if (start < 0) {
+                start = 0;
+            }
+            if (start + pageSize > visible.size()) {
+                start = Math.max(0, visible.size() - pageSize);
+            }
+        }
+        int end = Math.min(visible.size(), start + pageSize);
+
         StringBuilder out = new StringBuilder();
         out.append("\u001B[H\u001B[2J");
-        out.append("\r\n").append(title).append("\r\n");
+        String scrollInfo = visible.isEmpty() ? "" : "  (" + (position + 1) + "/" + visible.size() + ")";
+        out.append("\r\n").append(title).append(scrollInfo).append("\r\n");
         if (!filter.isEmpty()) {
             out.append("Filter: ").append(filter).append("\r\n");
         }
@@ -356,7 +375,10 @@ public final class TerminalUi {
         if (visible.isEmpty()) {
             out.append("  (no matches)").append("\r\n");
         } else {
-            for (int i = 0; i < visible.size(); i++) {
+            if (start > 0) {
+                out.append("  \u001B[90m... ").append(start).append(" more above\u001B[0m").append("\r\n");
+            }
+            for (int i = start; i < end; i++) {
                 String label = labels.get(visible.get(i));
                 if (i == position) {
                     out.append(color ? "\u001B[32m> " + label + "\u001B[0m" : "> " + label);
@@ -364,6 +386,9 @@ public final class TerminalUi {
                     out.append("  ").append(label);
                 }
                 out.append("\r\n");
+            }
+            if (end < visible.size()) {
+                out.append("  \u001B[90m... ").append(visible.size() - end).append(" more below\u001B[0m").append("\r\n");
             }
         }
         out.append("\r\n").append(footer == null ? "" : footer).append("\r\n");
