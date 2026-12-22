@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.goodcommit.ai.AiProviders;
 import com.goodcommit.ai.OpenCodeClient;
 import com.goodcommit.config.Config;
 import com.goodcommit.ui.TerminalUi;
@@ -14,6 +15,9 @@ import picocli.CommandLine.Option;
 /** {@code good-commit models}: pick the OpenCode model used to generate commit messages. */
 @Command(name = "models", description = "Choose the OpenCode model used to generate commit messages")
 public final class ModelsCommand implements Runnable {
+
+    @Option(names = {"--provider"}, description = "AI provider: opencode (default), claude or codex")
+    private String provider;
 
     @Option(names = {"--plan"}, description = "Plan to list models for: go or zen")
     private String plan;
@@ -33,9 +37,16 @@ public final class ModelsCommand implements Runnable {
             new CommandLine(this).usage(System.out);
             return;
         }
-        String requestedPlan = Config.normalizePlan(plan);
+        String effectiveProvider = (provider == null || provider.trim().isEmpty())
+                ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!AiProviders.isSupported(effectiveProvider)) {
+            System.err.println("Unsupported provider '" + effectiveProvider + "'. Currently only 'opencode' is supported.");
+            exitCode = 2;
+            return;
+        }
+        String requestedPlan = Config.normalizePlan(effectiveProvider, plan);
         if (plan != null && !plan.trim().isEmpty() && requestedPlan == null) {
-            System.err.println("Unknown --plan '" + plan + "'. Expected 'go' or 'zen'.");
+            System.err.println("Unknown --plan '" + plan + "' for provider '" + effectiveProvider + "'.");
             exitCode = 2;
             return;
         }
@@ -43,23 +54,23 @@ public final class ModelsCommand implements Runnable {
         Config config = Config.load();
         OpenCodeClient client = new OpenCodeClient();
 
-        String apiKey = config.getApiKey();
+        String apiKey = config.getApiKey(effectiveProvider);
         if (apiKey.isEmpty()) {
-            TerminalUi.println("No OpenCode API key is configured yet.");
+            TerminalUi.println("No " + effectiveProvider + " API key is configured yet.");
             try {
-                AuthCommand.promptAndSaveKey(config, requestedPlan);
+                AuthCommand.promptAndSaveKey(config, effectiveProvider, requestedPlan);
             } catch (RuntimeException ignored) {
                 // The outcome messages were already printed by the prompt.
             }
-            apiKey = config.getApiKey();
+            apiKey = config.getApiKey(effectiveProvider);
             if (apiKey.isEmpty()) {
-                TerminalUi.println("Run 'good-commit auth' to add a key, then 'good-commit models' again.");
+                TerminalUi.println("Run 'good-commit auth --provider " + effectiveProvider + "' to add a key, then 'good-commit models' again.");
                 exitCode = 1;
                 return;
             }
         }
 
-        String effectivePlan = requestedPlan != null ? requestedPlan : config.getPlan();
+        String effectivePlan = requestedPlan != null ? requestedPlan : config.getPlan(effectiveProvider);
         TerminalUi.println("Fetching models for " + OpenCodeClient.planName(effectivePlan) + "...");
 
         List<OpenCodeClient.ModelInfo> models;
@@ -76,7 +87,7 @@ public final class ModelsCommand implements Runnable {
             return;
         }
 
-        String currentModel = config.getModel();
+        String currentModel = config.getModel(effectiveProvider);
         List<String> labels = new ArrayList<>();
         int initial = 0;
         for (int i = 0; i < models.size(); i++) {
@@ -109,9 +120,9 @@ public final class ModelsCommand implements Runnable {
         }
 
         String chosen = models.get(selected).id;
-        config.setModel(chosen);
+        config.setModel(effectiveProvider, chosen);
         if (requestedPlan != null) {
-            config.setPlan(requestedPlan);
+            config.setPlan(effectiveProvider, requestedPlan);
         }
         if (!config.save()) {
             System.err.println("Could not save the chosen model to " + config.file() + ".");

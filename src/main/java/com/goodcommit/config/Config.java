@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
+import com.goodcommit.ai.AiProvider;
+import com.goodcommit.ai.AiProviders;
 import com.goodcommit.ai.OpenCodeClient;
 import com.goodcommit.commit.CommitData;
 import com.goodcommit.constants.CommitTypes;
@@ -39,6 +41,7 @@ public final class Config {
     public static final String KEY_GITMOJI_FORMAT = "gitmoji.format";
     public static final String KEY_GITMOJI_POSITION = "gitmoji.position";
     public static final String KEY_CACHED_SCOPES = "cached.scopes";
+    public static final String KEY_PROVIDER = "ai.provider";
 
     private static final String INSTRUCTIONS_TEMPLATE =
             "# Commit message instructions for good-commit\n"
@@ -164,69 +167,200 @@ public final class Config {
         }
     }
 
-    // --- OpenCode settings -------------------------------------------------
+    // --- Provider settings -------------------------------------------------
 
-    /** The API key from the environment if set, otherwise the saved one, otherwise empty. */
-    public String getApiKey() {
-        String env = System.getenv(ENV_API_KEY);
-        if (env != null && !env.trim().isEmpty()) {
-            return env.trim();
-        }
-        return get(KEY_API_KEY);
+    public String getProvider() {
+        String value = get(KEY_PROVIDER);
+        return value.isEmpty() ? "opencode" : value.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
-    public boolean hasEnvApiKey() {
-        String env = System.getenv(ENV_API_KEY);
+    public void setProvider(String provider) {
+        set(KEY_PROVIDER, AiProviders.normalizeProvider(provider));
+    }
+
+    public static String normalizeProvider(String provider) {
+        return AiProviders.normalizeProvider(provider);
+    }
+
+    // --- OpenCode / provider settings --------------------------------------
+
+    private static String providerKey(String provider, String suffix) {
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        return p + "." + suffix;
+    }
+
+    public static String envApiKeyVar(String provider) {
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("claude".equals(p)) {
+            return "ANTHROPIC_API_KEY";
+        }
+        if ("codex".equals(p)) {
+            return "CODEX_API_KEY";
+        }
+        return "OPENCODE_API_KEY";
+    }
+
+    public boolean hasEnvApiKey(String provider) {
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("codex".equals(p)) {
+            String codex = System.getenv("CODEX_API_KEY");
+            String openai = System.getenv("OPENAI_API_KEY");
+            return (codex != null && !codex.trim().isEmpty())
+                    || (openai != null && !openai.trim().isEmpty());
+        }
+        String env = System.getenv(envApiKeyVar(p));
         return env != null && !env.trim().isEmpty();
     }
 
+    /** The API key from the environment if set, otherwise the saved one, otherwise empty. */
+    public String getApiKey(String provider) {
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("codex".equals(p)) {
+            String codex = System.getenv("CODEX_API_KEY");
+            if (codex != null && !codex.trim().isEmpty()) {
+                return codex.trim();
+            }
+            String openai = System.getenv("OPENAI_API_KEY");
+            if (openai != null && !openai.trim().isEmpty()) {
+                return openai.trim();
+            }
+        } else {
+            String env = System.getenv(envApiKeyVar(p));
+            if (env != null && !env.trim().isEmpty()) {
+                return env.trim();
+            }
+        }
+        return get(providerKey(p, "api.key"));
+    }
+
+    public boolean hasStoredApiKey(String provider) {
+        return !get(providerKey(provider, "api.key")).isEmpty();
+    }
+
+    public boolean hasApiKey(String provider) {
+        return !getApiKey(provider).isEmpty();
+    }
+
+    public void setApiKey(String provider, String apiKey) {
+        set(providerKey(provider, "api.key"), apiKey);
+    }
+
+    public void clearApiKey(String provider) {
+        remove(providerKey(provider, "api.key"));
+    }
+
+    /** The API key for the currently selected provider. */
+    public String getApiKey() {
+        return getApiKey(getProvider());
+    }
+
+    public boolean hasEnvApiKey() {
+        return hasEnvApiKey(getProvider());
+    }
+
     public boolean hasStoredApiKey() {
-        return !get(KEY_API_KEY).isEmpty();
+        return hasStoredApiKey(getProvider());
     }
 
     public boolean hasApiKey() {
-        return !getApiKey().isEmpty();
+        return hasApiKey(getProvider());
     }
 
     public void setApiKey(String apiKey) {
-        set(KEY_API_KEY, apiKey);
+        setApiKey(getProvider(), apiKey);
     }
 
     public void clearApiKey() {
-        remove(KEY_API_KEY);
+        clearApiKey(getProvider());
+    }
+
+    /** Normalizes a plan for the given provider. */
+    public static String normalizePlan(String provider, String plan) {
+        if (plan == null) {
+            return null;
+        }
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        String normalized = plan.trim().toLowerCase(java.util.Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        if ("opencode".equals(p)) {
+            return "go".equals(normalized) || "zen".equals(normalized) ? normalized : null;
+        }
+        return normalized;
+    }
+
+    /** The saved plan for the provider, or {@code null} when none was chosen yet. */
+    public String getPlanExplicit(String provider) {
+        return normalizePlan(provider, get(providerKey(provider, "plan")));
+    }
+
+    /** The plan to use for the provider. */
+    public String getPlan(String provider) {
+        String plan = getPlanExplicit(provider);
+        String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+        if (plan == null) {
+            return "opencode".equals(p) ? "zen" : "";
+        }
+        return plan;
+    }
+
+    public void setPlan(String provider, String plan) {
+        set(providerKey(provider, "plan"), normalizePlan(provider, plan));
+    }
+
+    public void clearPlan(String provider) {
+        remove(providerKey(provider, "plan"));
     }
 
     /** The saved plan ({@code go} or {@code zen}), or {@code null} when none was chosen yet. */
     public String getPlanExplicit() {
-        return normalizePlan(get(KEY_PLAN));
+        return getPlanExplicit(getProvider());
     }
 
     /** The plan to use: the saved one, or {@code zen} when none was chosen yet. */
     public String getPlan() {
-        String plan = getPlanExplicit();
-        return plan == null ? "zen" : plan;
+        return getPlan(getProvider());
     }
 
     public void setPlan(String plan) {
-        set(KEY_PLAN, normalizePlan(plan));
+        setPlan(getProvider(), plan);
     }
 
     public void clearPlan() {
-        remove(KEY_PLAN);
+        clearPlan(getProvider());
+    }
+
+    public boolean hasModel(String provider) {
+        return !get(providerKey(provider, "model")).isEmpty();
+    }
+
+    public String getModel(String provider) {
+        String model = get(providerKey(provider, "model"));
+        if (model.isEmpty()) {
+            String p = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim().toLowerCase(java.util.Locale.ROOT);
+            return "opencode".equals(p) ? OpenCodeClient.DEFAULT_MODEL : "";
+        }
+        return model;
+    }
+
+    public void setModel(String provider, String model) {
+        set(providerKey(provider, "model"), model);
     }
 
     public boolean hasModel() {
-        return !get(KEY_MODEL).isEmpty();
+        return hasModel(getProvider());
     }
 
     public String getModel() {
-        String model = get(KEY_MODEL);
-        return model.isEmpty() ? OpenCodeClient.DEFAULT_MODEL : model;
+        return getModel(getProvider());
     }
 
     public void setModel(String model) {
-        set(KEY_MODEL, model);
+        setModel(getProvider(), model);
     }
+
+
 
     public boolean isPromptModelEachTime() {
         return Boolean.parseBoolean(get(KEY_PROMPT_MODEL_EACH_TIME));
@@ -273,11 +407,7 @@ public final class Config {
     }
 
     public static String normalizePlan(String plan) {
-        if (plan == null) {
-            return null;
-        }
-        String normalized = plan.trim().toLowerCase(Locale.ROOT);
-        return "go".equals(normalized) || "zen".equals(normalized) ? normalized : null;
+        return normalizePlan("opencode", plan);
     }
 
     /** Masks a key for display, keeping the first and last four characters. */

@@ -30,10 +30,10 @@ public final class CommitMessageGenerator {
     private static final int MAX_INSTRUCTIONS_CHARS = 4000;
     private static final int RECENT_SUBJECTS = 5;
 
-    private final OpenCodeClient client;
+    private final AiProvider client;
     private final Config config;
 
-    public CommitMessageGenerator(OpenCodeClient client, Config config) {
+    public CommitMessageGenerator(AiProvider client, Config config) {
         this.client = client;
         this.config = config;
     }

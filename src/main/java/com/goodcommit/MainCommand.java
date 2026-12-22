@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
+import com.goodcommit.ai.AiProvider;
+import com.goodcommit.ai.AiProviders;
 import com.goodcommit.ai.CommitMessageGenerator;
 import com.goodcommit.ai.OpenCodeClient;
 import com.goodcommit.commit.CommitData;
@@ -34,20 +36,29 @@ import picocli.CommandLine.Parameters;
  * with {@code --manual} (or no key) the website-style prompts are used instead.
  */
 @Command(name = "good-commit",
+        sortOptions = false,
         mixinStandardHelpOptions = false,
-        description = "Good commit, a CLI alternative for commitzen. Builds a Conventional Commits"
-                + " message (from your staged changes with OpenCode, or through prompts) and commits it.",
+        description = "Good commit builds a Conventional Commits message (from your staged changes"
+                + " with an AI provider, or through prompts) and commits it.",
         footer = {
                 "Commands:",
-                "  auth                 Show, save or remove your OpenCode API key",
-                "  models               Choose the OpenCode model used to generate messages",
+                "  auth                 Show, save or remove an AI provider API key",
+                "  models               Choose the model used to generate messages",
+                "  docs                 Open the online documentation",
+                "",
+                "Quick start:",
+                "  good-commit                          Generate from staged diff (uses saved key)",
+                "  good-commit --manual                 Interactive prompts",
+                "  good-commit --dry-run                Print message, don't commit",
                 "",
                 "Examples:",
                 "  good-commit",
                 "  good-commit --manual",
                 "  good-commit --model glm-5.3-flash --no-edit",
                 "  good-commit --scope-type fix --scope api --description \"handle an expired token\" --dry-run",
-                "  good-commit --manual --no-verify --amend"})
+                "  good-commit --manual --no-verify --amend",
+                "",
+                "Anything else is forwarded to `git commit`."})
 public final class MainCommand implements Runnable {
 
     private static final String LOGO =
@@ -94,7 +105,10 @@ public final class MainCommand implements Runnable {
     @Option(names = {"--model"}, paramLabel = "model", description = "OpenCode model for this run (overrides the saved model)")
     private String model;
 
-    @Option(names = {"--plan"}, paramLabel = "plan", description = "OpenCode plan for this run: go or zen")
+    @Option(names = {"--provider"}, paramLabel = "provider", description = "AI provider for this run: opencode (default), claude or codex")
+    private String provider;
+
+    @Option(names = {"--plan"}, paramLabel = "plan", description = "Provider plan/tier for this run (opencode: go or zen)")
     private String plan;
 
     @Option(names = {"--gitmoji"}, paramLabel = "gitmoji", description = "Gitmoji to use: a code (:bug:), name (bug), emoji, or 'none'")
@@ -151,6 +165,8 @@ public final class MainCommand implements Runnable {
         if (!validateOptions()) {
             return;
         }
+        String effectiveProvider = (provider == null || provider.trim().isEmpty())
+                ? config.getProvider() : provider.trim().toLowerCase(java.util.Locale.ROOT);
 
         boolean typeProvided = scopeType != null && !scopeType.trim().isEmpty();
         boolean scopeProvided = scope != null;
@@ -184,9 +200,9 @@ public final class MainCommand implements Runnable {
             runWizard(data, config, typeProvided, scopeProvided, descriptionProvided,
                     breaksProvided(breakingTextProvided), bodyProvided, issuesProvided, gitmojiProvided);
         } else {
-            String apiKey = config.getApiKey();
+            String apiKey = config.getApiKey(effectiveProvider);
             if (apiKey.isEmpty()) {
-                AuthCommand.promptAndSaveKey(config, plan);
+                AuthCommand.promptAndSaveKey(config, effectiveProvider, plan);
                 apiKey = config.getApiKey();
             }
             if (apiKey.isEmpty()) {
@@ -194,7 +210,7 @@ public final class MainCommand implements Runnable {
                 runWizard(data, config, typeProvided, scopeProvided, descriptionProvided,
                         breaksProvided(breakingTextProvided), bodyProvided, issuesProvided, gitmojiProvided);
             } else {
-                data = generateWithAi(config, apiKey, typeProvided, scopeProvided, descriptionProvided,
+                data = generateWithAi(config, effectiveProvider, apiKey, typeProvided, scopeProvided, descriptionProvided,
                         breakingTextProvided, bodyProvided, issuesProvided, gitmojiProvided);
                 if (data == null) {
                     // The user declined the manual fallback after a generation failure.
@@ -283,17 +299,22 @@ public final class MainCommand implements Runnable {
         }
     }
 
-    private CommitData generateWithAi(Config config, String apiKey,
+    private CommitData generateWithAi(Config config, String provider, String apiKey,
                                       boolean typeProvided, boolean scopeProvided, boolean descriptionProvided,
                                       boolean breakingTextProvided, boolean bodyProvided, boolean issuesProvided,
                                       boolean gitmojiProvided) {
-        OpenCodeClient client = new OpenCodeClient();
+        if (!AiProviders.isSupported(provider)) {
+            System.err.println("Provider '" + provider + "' is not supported yet.");
+            exitCode = 2;
+            return null;
+        }
+        AiProvider client = AiProviders.create(provider);
         CommitMessageGenerator generator = new CommitMessageGenerator(client, config);
 
         List<String> plans = new ArrayList<>();
-        String explicitPlan = Config.normalizePlan(plan);
+        String explicitPlan = Config.normalizePlan(provider, plan);
         if (explicitPlan == null) {
-            explicitPlan = config.getPlanExplicit();
+            explicitPlan = config.getPlanExplicit(provider);
         }
         if (explicitPlan != null) {
             plans.add(explicitPlan);
@@ -348,7 +369,7 @@ public final class MainCommand implements Runnable {
         return data;
     }
 
-    private String resolveModel(OpenCodeClient client, Config config, String plan, String apiKey) {
+    private String resolveModel(AiProvider client, Config config, String plan, String apiKey) {
         if (model != null && !model.trim().isEmpty()) {
             return model.trim();
         }
@@ -573,8 +594,15 @@ public final class MainCommand implements Runnable {
     }
 
     private boolean validateOptions() {
-        if (plan != null && !plan.trim().isEmpty() && Config.normalizePlan(plan) == null) {
-            System.err.println("Unknown --plan '" + plan + "'. Expected 'go' or 'zen'.");
+        String effectiveProvider = (provider == null || provider.trim().isEmpty()) ? "opencode" : provider.trim();
+        if (!AiProviders.isSupported(effectiveProvider)) {
+            System.err.println("Unknown --provider '" + effectiveProvider + "'. Expected 'opencode' (claude and codex are not supported yet).");
+            exitCode = 2;
+            return false;
+        }
+        if (plan != null && !plan.trim().isEmpty()
+                && Config.normalizePlan(effectiveProvider, plan) == null) {
+            System.err.println("Unknown --plan '" + plan + "' for provider '" + effectiveProvider + "'.");
             exitCode = 2;
             return false;
         }
@@ -670,26 +698,38 @@ public final class MainCommand implements Runnable {
         TerminalUi.println("Good commit version: " + version);
     }
 
-    public static void main(String[] args) {
-        initUtf8();
+    /** The first argument, or an empty string when no arguments were given. */
+    static String commandName(String[] args) {
+        return args != null && args.length > 0 && args[0] != null ? args[0] : "";
+    }
+
+    public static int execute(String[] args) {
         int exit = 0;
         MainCommand root = null;
         AuthCommand auth = null;
         ModelsCommand models = null;
+        String command = commandName(args);
         try {
-            if (args.length > 0 && "auth".equals(args[0])) {
+            if ("auth".equals(command)) {
                 auth = new AuthCommand();
                 int code = new CommandLine(auth)
                         .setUnmatchedOptionsArePositionalParams(true)
                         .execute(Arrays.copyOfRange(args, 1, args.length));
                 exit = auth.resultCode() != 0 ? auth.resultCode() : code;
-            } else if (args.length > 0 && "models".equals(args[0])) {
+            } else if ("models".equals(command)) {
                 models = new ModelsCommand();
                 int code = new CommandLine(models)
                         .setUnmatchedOptionsArePositionalParams(true)
                         .execute(Arrays.copyOfRange(args, 1, args.length));
                 exit = models.resultCode() != 0 ? models.resultCode() : code;
-            } else if (args.length > 0 && "help".equals(args[0])) {
+            } else if ("docs".equals(command)) {
+                try {
+                    java.awt.Desktop.getDesktop().browse(new java.net.URI("https://gukkey.github.io/good-commit-cli/"));
+                } catch (Exception e) {
+                    System.out.println("Documentation: https://gukkey.github.io/good-commit-cli/");
+                }
+                exit = 0;
+            } else if ("help".equals(command)) {
                 root = new MainCommand();
                 new CommandLine(root).usage(System.out);
                 exit = 0;
@@ -708,7 +748,12 @@ public final class MainCommand implements Runnable {
         } finally {
             TerminalUi.close();
         }
-        System.exit(exit);
+        return exit;
+    }
+
+    public static void main(String[] args) {
+        initUtf8();
+        System.exit(execute(args));
     }
 
     private static void initUtf8() {

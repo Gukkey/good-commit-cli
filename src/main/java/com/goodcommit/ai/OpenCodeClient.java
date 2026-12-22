@@ -24,9 +24,19 @@ import com.google.gson.JsonParser;
  * Go subscription keys and pay-as-you-go Zen keys use different base URLs but the same
  * request shape, so the plan is the only difference in the URLs below.
  */
-public final class OpenCodeClient {
+public final class OpenCodeClient implements AiProvider {
 
     public static final String DEFAULT_MODEL = "deepseek-v4.1-flash";
+
+    @Override
+    public String id() {
+        return "opencode";
+    }
+
+    @Override
+    public String defaultModel() {
+        return DEFAULT_MODEL;
+    }
 
     private static final String ZEN_CHAT_URL = "https://opencode.ai/inference/openai/v1/chat/completions";
     private static final String GO_CHAT_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions";

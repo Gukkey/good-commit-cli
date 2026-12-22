@@ -160,13 +160,22 @@ are sent to OpenCode. Nothing is sent in manual mode or with `--dry-run` before 
 # Local development
 
 ```text
+# Build the shaded jar only
 mvn clean package
-java -jar target/good-commit-cli-1.1.0.jar --help
+java -jar target/good-commit-cli-1.1.1.jar --help
+
+# Bump the version AND build the jar + .exe in one step
+mvn versions:set -DnewVersion=1.2.0 clean package
+# -> target/good-commit-cli-1.2.0.jar  and  target/good-commit-cli.exe
 ```
 
-The shaded jar in `target/` is the runnable artifact. `.exe` files are built from it with
-[launch4j](https://launch4j.sourceforge.net/) for releases; Chocolatey/Scoop packaging is still
-pending approval, as before.
+The shaded jar is the runnable artifact. The `.exe` is produced automatically during
+`package` by `launch4j-maven-plugin` (console header, requires JRE 11+). Release `.exe`
+files are that same artifact uploaded to GitHub Releases.
+
+### Building and releasing
+
+See [BUILDING.md](BUILDING.md) for build, .exe and Chocolatey packaging instructions.
 
 The commit types, gitmojis and formatter in `src/main/java/com/goodcommit/constants` and
 `src/main/java/com/goodcommit/commit` are ports of the website's `commitTypes.js`, `gitmojis.js`
@@ -196,8 +205,11 @@ and the website ever disagree on a message.
    model to create commits following this standard. Also other developers can understand what your
    commit does.
 
-4. When are you going to automate .exe builds or release this CLI to other CLI package managers?
+4. How are .exe builds and Chocolatey releases automated?
 
-   Ans: Currently I am trying to automate builds using GraalVM. It is not complete yet since I am
-   getting lot of errors and I am new to it. Once it is setup and works fine, I will automate
-   executable releases and submit this CLI to other CLI package managers.
+   Ans: `launch4j-maven-plugin` builds `good-commit-cli.exe` automatically during
+   `mvn clean package`, so no separate launch4j step is needed. Tagging a release
+   (`vX.Y.Z`) or running the `Release` workflow triggers `.github/workflows/release.yml`,
+   which builds the jar + exe, uploads the exe to the GitHub Release, bumps the
+   Chocolatey/Scoop files, and packs & pushes the package to Chocolatey (requires the
+   `CHOCO_API_KEY` secret). GraalVM native images are not used yet.
