@@ -130,6 +130,9 @@
               <jre>
                 <minVersion>11</minVersion>
                 <requires64Bit>true</requires64Bit>
+                <opts>
+                  <opt>--enable-native-access=ALL-UNNAMED</opt>
+                </opts>
               </jre>
               <versionInfo>
                 <fileVersion>${project.version}.0</fileVersion>
