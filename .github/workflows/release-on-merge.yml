@@ -1,15 +1,15 @@
 name: Release on merge
 
-# Merges a PR into main and releases only when the PR carries a bump:* label:
+# Every push to main releases only when the commit belongs to a merged PR that
+# carries a bump:* label:
 #   bump:major -> 2.0.0, bump:minor -> 1.2.0, bump:patch -> 1.1.2
-# No label means no release: nothing is built or pushed to Chocolatey.
+# No label (or a direct push without a PR) means no release: nothing is built
+# or pushed to Chocolatey. push is used instead of pull_request_target because
+# GitHub disables pull_request_target on public repositories by default, and
+# push always fires — including for squash, merge and rebase commits.
 
-# pull_request_target (not pull_request) so the merge event reliably triggers the
-# workflow and always runs the trusted copy on the base branch. We never check out the
-# PR's code, only main, and only read the PR's labels.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
 
 permissions:
@@ -17,7 +17,9 @@ permissions:
 
 jobs:
   version:
-    if: github.event.pull_request.merged == true
+    # The bot's own version-bump commit also carries [skip ci], so push loops
+    # are prevented twice.
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.next.outputs.version }}
@@ -27,12 +29,23 @@ jobs:
         with:
           ref: main
 
-      - name: Compute the next version from the bump label
+      - name: Find the merged PR and its bump label
         id: next
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          LABELS='${{ toJSON(github.event.pull_request.labels) }}'
-          BUMP=$(printf '%s' "$LABELS" | grep -o 'bump:\(major\|minor\|patch\)' | head -n1 | cut -d: -f2)
+          PR_NUMBER=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0].number // ""')
+          if [ -z "$PR_NUMBER" ]; then
+            echo "This commit is not from a merged PR; skipping the release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BUMP=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json labels \
+            --jq '[.labels[].name | select(startswith("bump:"))][0] | sub("bump:"; "") // ""')
+          echo "PR #$PR_NUMBER bump label: ${BUMP:-none}"
           if [ -z "$BUMP" ]; then
             echo "No bump:major / bump:minor / bump:patch label on this PR; skipping the release."
             echo "skip=true" >> "$GITHUB_OUTPUT"

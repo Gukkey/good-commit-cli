@@ -29,7 +29,7 @@ Releases happen when a PR is merged into `main` **with one of these labels**
 No label = no release: nothing is built or pushed.
 
 The workflow (`.github/workflows/release.yml`, triggered via
-`release-on-merge.yml` with `pull_request_target`) then:
+`release-on-merge.yml` on a push to `main`) then:
 
 1. Computes the next version from the label and the current `pom.xml`.
 2. `mvn versions:set ... clean package` → jar + exe.
