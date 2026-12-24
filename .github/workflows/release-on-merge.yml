@@ -61,6 +61,11 @@ jobs:
             minor) NEXT="$MAJOR.$((MINOR+1)).0" ;;
             *)     NEXT="$MAJOR.$MINOR.$((PATCH+1))" ;;
           esac
+          if ! echo "$NEXT" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Computed invalid version '$NEXT' from '$CURRENT' + $BUMP."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "version=$NEXT" >> "$GITHUB_OUTPUT"
 
   release:

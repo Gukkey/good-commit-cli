@@ -204,6 +204,7 @@
 							<jar>${project.build.directory}/${project.build.finalName}.jar</jar>
 							<outfile>${project.build.directory}/good-commit-cli.exe</outfile>
 							<errTitle>good-commit</errTitle>
+							<downloadUrl>https://adoptium.net/temurin/releases/?version=11</downloadUrl>
 							<classPath>
 								<mainClass>com.goodcommit.MainCommand</mainClass>
 							</classPath>

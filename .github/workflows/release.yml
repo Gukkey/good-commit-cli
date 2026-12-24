@@ -29,13 +29,17 @@ jobs:
         id: version
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            V="${{ github.event.inputs.version }}"
-          elif [ "${{ github.event_name }}" = "workflow_call" ]; then
-            V="${{ inputs.version }}"
-          else
+          # inputs.version is populated for both workflow_call and workflow_dispatch.
+          # Fall back to the tag name only for tag-triggered runs.
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then
             V="${GITHUB_REF_NAME#v}"
             V="${V#.}"
+          fi
+          # Validate before anything else can create a bogus release.
+          if ! echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid version '$V'. Expected a semver string like 2.1.0."
+            exit 1
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
@@ -85,6 +89,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase
           git add pom.xml good-commit/good-commit.nuspec good-commit/tools/chocolateyinstall.ps1 releases/good-commit-cli.json
           if git diff --cached --quiet; then
             echo "Nothing to commit."
