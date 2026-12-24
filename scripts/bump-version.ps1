@@ -16,7 +16,7 @@ $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLower()
 
 # 1. nuspec version
 $nuspec = Join-Path $root "good-commit\good-commit.nuspec"
-(Set-Content $nuspec) -replace '(?<=<version>)[^<]+(?=</version>)', $Version | Set-Content $nuspec -Encoding UTF8
+(Get-Content $nuspec) -replace '(?<=<version>)[^<]+(?=</version>)', $Version | Set-Content $nuspec -Encoding UTF8
 
 # 2. Chocolatey install script: versioned URL + checksum
 $install = Join-Path $root "good-commit\tools\chocolateyinstall.ps1"
