@@ -1,0 +1,774 @@
+[
+  {
+    "name": "website template: New Feature with Scope",
+    "data": {
+      "type": "feat",
+      "scope": "auth",
+      "isBreaking": false,
+      "description": "add multi-factor authentication support via SMS and TOTP",
+      "body": "Users can now configure 2FA from their profile security tab.\nIncludes rate limiting and backup recovery codes.",
+      "breakingDescription": "",
+      "issues": [
+        {
+          "action": "Closes",
+          "reference": "#142"
+        }
+      ],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":sparkles:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat(auth): ✨ add multi-factor authentication support via SMS and TOTP",
+      "corePrefix": "feat(auth)",
+      "resolvedEmoji": "✨",
+      "body": "Users can now configure 2FA from their profile security tab.\nIncludes rate limiting and backup recovery codes.",
+      "footers": [
+        "Closes #142"
+      ],
+      "fullMessage": "feat(auth): ✨ add multi-factor authentication support via SMS and TOTP\n\nUsers can now configure 2FA from their profile security tab.\nIncludes rate limiting and backup recovery codes.\n\nCloses #142"
+    },
+    "lint": [
+      {
+        "level": "info",
+        "message": "Header length is 70 chars. Recommended ideal length is <= 50 chars."
+      }
+    ]
+  },
+  {
+    "name": "website template: Bug Fix with Issue Link",
+    "data": {
+      "type": "fix",
+      "scope": "api",
+      "isBreaking": false,
+      "description": "prevent 500 error when pagination offset exceeds item count",
+      "body": "Ensure offset is clamped to max page length and return empty array gracefully instead of unhandled array bounds exception.",
+      "breakingDescription": "",
+      "issues": [
+        {
+          "action": "Fixes",
+          "reference": "#289"
+        },
+        {
+          "action": "Refs",
+          "reference": "#201"
+        }
+      ],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":bug:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "fix(api): 🐛 prevent 500 error when pagination offset exceeds item count",
+      "corePrefix": "fix(api)",
+      "resolvedEmoji": "🐛",
+      "body": "Ensure offset is clamped to max page length and return empty array gracefully instead of unhandled array bounds exception.",
+      "footers": [
+        "Fixes #289",
+        "Refs #201"
+      ],
+      "fullMessage": "fix(api): 🐛 prevent 500 error when pagination offset exceeds item count\n\nEnsure offset is clamped to max page length and return empty array gracefully instead of unhandled array bounds exception.\n\nFixes #289\nRefs #201"
+    },
+    "lint": [
+      {
+        "level": "info",
+        "message": "Header length is 72 chars. Recommended ideal length is <= 50 chars."
+      },
+      {
+        "level": "info",
+        "message": "1 line(s) in body exceed recommended 72 characters wrap limit."
+      }
+    ]
+  },
+  {
+    "name": "website template: Breaking API Change",
+    "data": {
+      "type": "feat",
+      "scope": "api",
+      "isBreaking": true,
+      "description": "migrate user endpoint response to standard JSON:API schema",
+      "body": "The legacy flat dictionary user payload has been deprecated and replaced with structured data and attributes keys.",
+      "breakingDescription": "The GET /api/v1/users endpoint returns attributes nested under data.attributes instead of root level fields. Upgrade client sdk to v3.0.",
+      "issues": [
+        {
+          "action": "Resolves",
+          "reference": "#55"
+        }
+      ],
+      "customFooters": [
+        {
+          "token": "Migration-Guide",
+          "value": "https://docs.example.com/migrating-to-v3"
+        }
+      ],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":boom:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat(api)!: 💥 migrate user endpoint response to standard JSON:API schema",
+      "corePrefix": "feat(api)!",
+      "resolvedEmoji": "💥",
+      "body": "The legacy flat dictionary user payload has been deprecated and replaced with structured data and attributes keys.",
+      "footers": [
+        "BREAKING CHANGE: The GET /api/v1/users endpoint returns attributes nested under data.attributes instead of root level fields. Upgrade client sdk to v3.0.",
+        "Resolves #55",
+        "Migration-Guide: https://docs.example.com/migrating-to-v3"
+      ],
+      "fullMessage": "feat(api)!: 💥 migrate user endpoint response to standard JSON:API schema\n\nThe legacy flat dictionary user payload has been deprecated and replaced with structured data and attributes keys.\n\nBREAKING CHANGE: The GET /api/v1/users endpoint returns attributes nested under data.attributes instead of root level fields. Upgrade client sdk to v3.0.\nResolves #55\nMigration-Guide: https://docs.example.com/migrating-to-v3"
+    },
+    "lint": [
+      {
+        "level": "warning",
+        "message": "Header length (73 chars) exceeds 72 characters limit."
+      },
+      {
+        "level": "info",
+        "message": "1 line(s) in body exceed recommended 72 characters wrap limit."
+      }
+    ]
+  },
+  {
+    "name": "website template: Dependency Update",
+    "data": {
+      "type": "build",
+      "scope": "deps",
+      "isBreaking": false,
+      "description": "bump react from 18.2.0 to 18.3.1",
+      "body": "Standard patch update for security and performance enhancements.",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [
+        {
+          "token": "Signed-off-by",
+          "value": "Security Bot <bot@company.com>"
+        }
+      ],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":package:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "build(deps): 📦️ bump react from 18.2.0 to 18.3.1",
+      "corePrefix": "build(deps)",
+      "resolvedEmoji": "📦️",
+      "body": "Standard patch update for security and performance enhancements.",
+      "footers": [
+        "Signed-off-by: Security Bot <bot@company.com>"
+      ],
+      "fullMessage": "build(deps): 📦️ bump react from 18.2.0 to 18.3.1\n\nStandard patch update for security and performance enhancements.\n\nSigned-off-by: Security Bot <bot@company.com>"
+    },
+    "lint": []
+  },
+  {
+    "name": "website template: Documentation Enhancement",
+    "data": {
+      "type": "docs",
+      "scope": "readme",
+      "isBreaking": false,
+      "description": "add quickstart instructions and docker-compose example",
+      "body": "Includes environment variable checklist and troubleshooting section for Windows users.",
+      "breakingDescription": "",
+      "issues": [
+        {
+          "action": "Refs",
+          "reference": "#89"
+        }
+      ],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":memo:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "docs(readme): 📝 add quickstart instructions and docker-compose example",
+      "corePrefix": "docs(readme)",
+      "resolvedEmoji": "📝",
+      "body": "Includes environment variable checklist and troubleshooting section for Windows users.",
+      "footers": [
+        "Refs #89"
+      ],
+      "fullMessage": "docs(readme): 📝 add quickstart instructions and docker-compose example\n\nIncludes environment variable checklist and troubleshooting section for Windows users.\n\nRefs #89"
+    },
+    "lint": [
+      {
+        "level": "info",
+        "message": "Header length is 71 chars. Recommended ideal length is <= 50 chars."
+      },
+      {
+        "level": "info",
+        "message": "1 line(s) in body exceed recommended 72 characters wrap limit."
+      }
+    ]
+  },
+  {
+    "name": "minimal fix",
+    "data": {
+      "type": "fix",
+      "scope": "",
+      "isBreaking": false,
+      "description": "handle an expired token",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":bug:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "fix: 🐛 handle an expired token",
+      "corePrefix": "fix",
+      "resolvedEmoji": "🐛",
+      "body": "",
+      "footers": [],
+      "fullMessage": "fix: 🐛 handle an expired token"
+    },
+    "lint": []
+  },
+  {
+    "name": "no gitmoji",
+    "data": {
+      "type": "feat",
+      "scope": "",
+      "isBreaking": false,
+      "description": "add login",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": false,
+      "gitmoji": "",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat: add login",
+      "corePrefix": "feat",
+      "resolvedEmoji": "",
+      "body": "",
+      "footers": [],
+      "fullMessage": "feat: add login"
+    },
+    "lint": []
+  },
+  {
+    "name": "gitmoji as code",
+    "data": {
+      "type": "feat",
+      "scope": "",
+      "isBreaking": false,
+      "description": "add login",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":sparkles:",
+      "gitmojiFormat": "code",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat: :sparkles: add login",
+      "corePrefix": "feat",
+      "resolvedEmoji": ":sparkles:",
+      "body": "",
+      "footers": [],
+      "fullMessage": "feat: :sparkles: add login"
+    },
+    "lint": []
+  },
+  {
+    "name": "gitmoji before the type",
+    "data": {
+      "type": "fix",
+      "scope": "",
+      "isBreaking": false,
+      "description": "handle an expired token",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":bug:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "before-type"
+    },
+    "expected": {
+      "header": "🐛 fix: handle an expired token",
+      "corePrefix": "fix",
+      "resolvedEmoji": "🐛",
+      "body": "",
+      "footers": [],
+      "fullMessage": "🐛 fix: handle an expired token"
+    },
+    "lint": []
+  },
+  {
+    "name": "breaking change with a footer",
+    "data": {
+      "type": "feat",
+      "scope": "api",
+      "isBreaking": true,
+      "description": "require a version prefix on every endpoint",
+      "body": "Callers must send the API version in the path.",
+      "breakingDescription": "Unversioned endpoints return 404. Add /v2/ in front of existing paths.",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":boom:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat(api)!: 💥 require a version prefix on every endpoint",
+      "corePrefix": "feat(api)!",
+      "resolvedEmoji": "💥",
+      "body": "Callers must send the API version in the path.",
+      "footers": [
+        "BREAKING CHANGE: Unversioned endpoints return 404. Add /v2/ in front of existing paths."
+      ],
+      "fullMessage": "feat(api)!: 💥 require a version prefix on every endpoint\n\nCallers must send the API version in the path.\n\nBREAKING CHANGE: Unversioned endpoints return 404. Add /v2/ in front of existing paths."
+    },
+    "lint": [
+      {
+        "level": "info",
+        "message": "Header length is 57 chars. Recommended ideal length is <= 50 chars."
+      }
+    ]
+  },
+  {
+    "name": "breaking change without a description",
+    "data": {
+      "type": "fix",
+      "scope": "",
+      "isBreaking": true,
+      "description": "rename the retry option",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":boom:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "fix!: 💥 rename the retry option",
+      "corePrefix": "fix!",
+      "resolvedEmoji": "💥",
+      "body": "",
+      "footers": [],
+      "fullMessage": "fix!: 💥 rename the retry option"
+    },
+    "lint": [
+      {
+        "level": "info",
+        "message": "You flagged a breaking change (!). Adding a \"BREAKING CHANGE:\" footer description is highly recommended to explain migration path."
+      }
+    ]
+  },
+  {
+    "name": "issue references",
+    "data": {
+      "type": "fix",
+      "scope": "",
+      "isBreaking": false,
+      "description": "stop duplicate rows",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [
+        {
+          "action": "Closes",
+          "reference": "123"
+        },
+        {
+          "action": "Fixes",
+          "reference": "#45"
+        },
+        {
+          "action": "Resolves",
+          "reference": "org/repo#78"
+        },
+        {
+          "action": "Refs",
+          "reference": "  "
+        },
+        {
+          "action": "",
+          "reference": "99"
+        }
+      ],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":bug:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "fix: 🐛 stop duplicate rows",
+      "corePrefix": "fix",
+      "resolvedEmoji": "🐛",
+      "body": "",
+      "footers": [
+        "Closes #123",
+        "Fixes #45",
+        "Resolves org/repo#78"
+      ],
+      "fullMessage": "fix: 🐛 stop duplicate rows\n\nCloses #123\nFixes #45\nResolves org/repo#78"
+    },
+    "lint": []
+  },
+  {
+    "name": "co-authors",
+    "data": {
+      "type": "docs",
+      "scope": "",
+      "isBreaking": false,
+      "description": "explain the setup",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [
+        {
+          "name": "Ada Lovelace",
+          "email": "ada@example.com"
+        },
+        {
+          "name": "No Email",
+          "email": ""
+        },
+        {
+          "name": "",
+          "email": "x@example.com"
+        }
+      ],
+      "useGitmoji": true,
+      "gitmoji": ":memo:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "docs: 📝 explain the setup",
+      "corePrefix": "docs",
+      "resolvedEmoji": "📝",
+      "body": "",
+      "footers": [
+        "Co-authored-by: Ada Lovelace <ada@example.com>"
+      ],
+      "fullMessage": "docs: 📝 explain the setup\n\nCo-authored-by: Ada Lovelace <ada@example.com>"
+    },
+    "lint": []
+  },
+  {
+    "name": "custom trailers",
+    "data": {
+      "type": "build",
+      "scope": "",
+      "isBreaking": false,
+      "description": "upgrade vite",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [
+        {
+          "token": "Signed-off-by",
+          "value": "Jane Doe <jane@example.com>"
+        },
+        {
+          "token": "Migration Guide",
+          "value": "https://example.com"
+        },
+        {
+          "token": "Empty",
+          "value": "   "
+        },
+        {
+          "token": "",
+          "value": "value"
+        }
+      ],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":package:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "build: 📦️ upgrade vite",
+      "corePrefix": "build",
+      "resolvedEmoji": "📦️",
+      "body": "",
+      "footers": [
+        "Signed-off-by: Jane Doe <jane@example.com>",
+        "Migration-Guide: https://example.com"
+      ],
+      "fullMessage": "build: 📦️ upgrade vite\n\nSigned-off-by: Jane Doe <jane@example.com>\nMigration-Guide: https://example.com"
+    },
+    "lint": []
+  },
+  {
+    "name": "surrounding spaces are removed",
+    "data": {
+      "type": "refactor",
+      "scope": "  parser  ",
+      "isBreaking": false,
+      "description": "  simplify tokenising  ",
+      "body": "  Line one\nLine two  \n",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":recycle:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "refactor(parser): ♻️ simplify tokenising",
+      "corePrefix": "refactor(parser)",
+      "resolvedEmoji": "♻️",
+      "body": "Line one\nLine two",
+      "footers": [],
+      "fullMessage": "refactor(parser): ♻️ simplify tokenising\n\nLine one\nLine two"
+    },
+    "lint": []
+  },
+  {
+    "name": "lint: capital letter, period and long header",
+    "data": {
+      "type": "feat",
+      "scope": "authentication",
+      "isBreaking": false,
+      "description": "Add support for signing in with a one time code sent by email.",
+      "body": "This line is long on purpose to check the body wrap notice, because it goes far beyond the limit of seventy two characters.",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":sparkles:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "feat(authentication): ✨ Add support for signing in with a one time code sent by email.",
+      "corePrefix": "feat(authentication)",
+      "resolvedEmoji": "✨",
+      "body": "This line is long on purpose to check the body wrap notice, because it goes far beyond the limit of seventy two characters.",
+      "footers": [],
+      "fullMessage": "feat(authentication): ✨ Add support for signing in with a one time code sent by email.\n\nThis line is long on purpose to check the body wrap notice, because it goes far beyond the limit of seventy two characters."
+    },
+    "lint": [
+      {
+        "level": "warning",
+        "message": "Prefer lowercase for the first word in description (e.g. \"add\" instead of \"Add\")."
+      },
+      {
+        "level": "warning",
+        "message": "Conventional commits avoid trailing periods at the end of the subject."
+      },
+      {
+        "level": "warning",
+        "message": "Header length (86 chars) exceeds 72 characters limit."
+      },
+      {
+        "level": "info",
+        "message": "1 line(s) in body exceed recommended 72 characters wrap limit."
+      }
+    ]
+  },
+  {
+    "name": "lint: scope with a space",
+    "data": {
+      "type": "fix",
+      "scope": "log in",
+      "isBreaking": false,
+      "description": "handle a missing session",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":bug:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "fix(log in): 🐛 handle a missing session",
+      "corePrefix": "fix(log in)",
+      "resolvedEmoji": "🐛",
+      "body": "",
+      "footers": [],
+      "fullMessage": "fix(log in): 🐛 handle a missing session"
+    },
+    "lint": [
+      {
+        "level": "warning",
+        "message": "Scope should not contain spaces. Use kebab-case or slashes (e.g. \"ui/button\" or \"user-auth\")."
+      }
+    ]
+  },
+  {
+    "name": "lint: empty description",
+    "data": {
+      "type": "chore",
+      "scope": "",
+      "isBreaking": false,
+      "description": "",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":wrench:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "chore: 🔧",
+      "corePrefix": "chore",
+      "resolvedEmoji": "🔧",
+      "body": "",
+      "footers": [],
+      "fullMessage": "chore: 🔧"
+    },
+    "lint": [
+      {
+        "level": "error",
+        "message": "Short description is required."
+      }
+    ]
+  },
+  {
+    "name": "revert",
+    "data": {
+      "type": "revert",
+      "scope": "",
+      "isBreaking": false,
+      "description": "revert \"feat(auth): add biometric auth\"",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [
+        {
+          "action": "Refs",
+          "reference": "9"
+        }
+      ],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":rewind:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "revert: ⏪️ revert \"feat(auth): add biometric auth\"",
+      "corePrefix": "revert",
+      "resolvedEmoji": "⏪️",
+      "body": "",
+      "footers": [
+        "Refs #9"
+      ],
+      "fullMessage": "revert: ⏪️ revert \"feat(auth): add biometric auth\"\n\nRefs #9"
+    },
+    "lint": []
+  },
+  {
+    "name": "unknown gitmoji is kept as written",
+    "data": {
+      "type": "test",
+      "scope": "",
+      "isBreaking": false,
+      "description": "cover the login form",
+      "body": "",
+      "breakingDescription": "",
+      "issues": [],
+      "customFooters": [],
+      "coAuthors": [],
+      "useGitmoji": true,
+      "gitmoji": ":not-a-real-gitmoji:",
+      "gitmojiFormat": "emoji",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "test: :not-a-real-gitmoji: cover the login form",
+      "corePrefix": "test",
+      "resolvedEmoji": ":not-a-real-gitmoji:",
+      "body": "",
+      "footers": [],
+      "fullMessage": "test: :not-a-real-gitmoji: cover the login form"
+    },
+    "lint": []
+  },
+  {
+    "name": "breaking perf change with everything",
+    "data": {
+      "type": "perf",
+      "scope": "db",
+      "isBreaking": true,
+      "description": "drop the legacy search index",
+      "body": "Queries now go to the new index.\n\nA second paragraph is kept inside the body.",
+      "breakingDescription": "The legacy_search flag no longer exists. Remove it from your configuration.",
+      "issues": [
+        {
+          "action": "Closes",
+          "reference": "321"
+        }
+      ],
+      "customFooters": [
+        {
+          "token": "Reviewed-by",
+          "value": "Ada Lovelace <ada@example.com>"
+        }
+      ],
+      "coAuthors": [
+        {
+          "name": "Grace Hopper",
+          "email": "grace@example.com"
+        }
+      ],
+      "useGitmoji": true,
+      "gitmoji": ":boom:",
+      "gitmojiFormat": "code",
+      "gitmojiPosition": "after-type"
+    },
+    "expected": {
+      "header": "perf(db)!: :boom: drop the legacy search index",
+      "corePrefix": "perf(db)!",
+      "resolvedEmoji": ":boom:",
+      "body": "Queries now go to the new index.\n\nA second paragraph is kept inside the body.",
+      "footers": [
+        "BREAKING CHANGE: The legacy_search flag no longer exists. Remove it from your configuration.",
+        "Closes #321",
+        "Co-authored-by: Grace Hopper <grace@example.com>",
+        "Reviewed-by: Ada Lovelace <ada@example.com>"
+      ],
+      "fullMessage": "perf(db)!: :boom: drop the legacy search index\n\nQueries now go to the new index.\n\nA second paragraph is kept inside the body.\n\nBREAKING CHANGE: The legacy_search flag no longer exists. Remove it from your configuration.\nCloses #321\nCo-authored-by: Grace Hopper <grace@example.com>\nReviewed-by: Ada Lovelace <ada@example.com>"
+    },
+    "lint": []
+  }
+]

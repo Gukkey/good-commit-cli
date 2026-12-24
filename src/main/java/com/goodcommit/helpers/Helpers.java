@@ -1,245 +1,271 @@
 package com.goodcommit.helpers;
 
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Scanner;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
-import org.jline.terminal.Terminal;
-import org.jline.terminal.TerminalBuilder;
-import org.jline.utils.AttributedString;
-import org.jline.utils.AttributedStyle;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.goodcommit.commit.CommitData;
+import com.goodcommit.commit.ValidationIssue;
+import com.goodcommit.config.Config;
+import com.goodcommit.constants.CommitTypes;
+import com.goodcommit.constants.Gitmojis;
+import com.goodcommit.ui.TerminalUi;
 
-public class Helpers {
+/** Interactive prompts for the manual flow, mirroring the steps of the good-commit website. */
+public final class Helpers {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(Helpers.class);
+    private Helpers() {
+    }
 
-    private static final String LOGO =
-    " ██████╗  ██████╗  ██████╗ ██████╗      ██████╗ ██████╗ ███╗   ███╗███╗   ███╗██╗████████╗     ██████╗██╗     ██╗\n" +
-    "██╔════╝ ██╔═══██╗██╔═══██╗██╔══██╗    ██╔════╝██╔═══██╗████╗ ████║████╗ ████║██║╚══██╔══╝    ██╔════╝██║     ██║\n" +
-    "██║  ███╗██║   ██║██║   ██║██║  ██║    ██║     ██║   ██║██╔████╔██║██╔████╔██║██║   ██║       ██║     ██║     ██║\n" +
-    "██║   ██║██║   ██║██║   ██║██║  ██║    ██║     ██║   ██║██║╚██╔╝██║██║╚██╔╝██║██║   ██║       ██║     ██║     ██║\n" +
-    "╚██████╔╝╚██████╔╝╚██████╔╝██████╔╝    ╚██████╗╚██████╔╝██║ ╚═╝ ██║██║ ╚═╝ ██║██║   ██║       ╚██████╗███████╗██║\n" +
-    " ╚═════╝  ╚═════╝  ╚═════╝ ╚═════╝      ╚═════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚═╝╚═╝   ╚═╝        ╚═════╝╚══════╝╚═╝\n" +
-    "                                                                                                                                                                   ";
-
-    private static final String[] scopes = {
-            "build", "ci", "chore", "docs", "feat", "fix", "perf", "refactor", "style", "test"
-    };
-
+    /**
+     * Rejects a user-supplied {@code -m} before the {@code --} separator: good-commit builds
+     * the commit message itself, so a second message flag would only fight with it.
+     * Every other argument is accepted and passed on to git as its own argument.
+     */
     public static boolean validateArgs(String[] args) {
-        // blacklist "-h, m"
-        String[] deniedFlags = { "-h", "-m" };
-        Set<String> argsSet = new HashSet<>();
-        Arrays.stream(args).forEach(argsSet::add);
-        return Arrays.stream(deniedFlags).noneMatch(argsSet::contains);
-    }
-
-    public static String selectScopeType() throws IOException {
-        Terminal terminal = null;
-        terminal = TerminalBuilder.builder().system(true).build();
-
-        String[] options = {
-                "build: Changes that affect the build system or external dependencies",
-                "ci: Changes to CI configuration files and scripts",
-                "chore: Changes which doesn't change source code or tests",
-                "docs: Documentation only changes",
-                "feat: A new feature",
-                "fix: A bug fix",
-                "perf: A code change that improves performance",
-                "refactor: A code change that neither fixes a bug nor adds a feature",
-                "style: Changes that do not affect the meaning of the code",
-                "test: Adding missing tests or correcting existing tests"
-        };
-
-        if (terminal != null) {
-            return interactiveSelect(terminal, options);
-        } else {
-            throw new RuntimeException("Failed to create terminal");
+        if (args == null) {
+            return true;
         }
+        for (String arg : args) {
+            if ("--".equals(arg)) {
+                break;
+            }
+            if ("-m".equals(arg) || "--message".equals(arg) || arg.startsWith("--message=") || arg.startsWith("-m=")) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private static String interactiveSelect(Terminal terminal, String[] options) {
-        int selected = 0;
+    /** Step 1: pick the commit type. */
+    public static CommitTypes.CommitType selectType(String initialType) {
+        List<String> labels = new ArrayList<>();
+        int initial = 0;
+        for (int i = 0; i < CommitTypes.ALL.size(); i++) {
+            CommitTypes.CommitType type = CommitTypes.ALL.get(i);
+            String semver = type.semver == null ? "" : " · SemVer " + type.semver;
+            labels.add(type.type + " — " + type.description + semver + " · e.g. " + type.example);
+            if (type.type.equals(initialType)) {
+                initial = i;
+            }
+        }
+        int selected = TerminalUi.pick("Select the commit type:", labels,
+                "Use arrow keys or type to filter, Enter to select, Esc to cancel", initial);
+        if (selected < 0) {
+            throw new TerminalUi.CancelledException("Commit type selection cancelled");
+        }
+        return CommitTypes.ALL.get(selected);
+    }
+
+    /**
+     * Picks a gitmoji from the full catalog. Returns {@code null} for "no gitmoji" and keeps
+     * the current one when the picker is cancelled.
+     */
+    public static Gitmojis.Gitmoji selectGitmoji(String currentCode) {
+        List<String> labels = new ArrayList<>();
+        labels.add("None — no gitmoji");
+        int initial = 0;
+        Gitmojis.Gitmoji current = Gitmojis.find(currentCode);
+        for (int i = 0; i < Gitmojis.ALL.size(); i++) {
+            Gitmojis.Gitmoji gitmoji = Gitmojis.ALL.get(i);
+            labels.add(gitmoji.emoji + " " + gitmoji.code + " — " + gitmoji.description);
+            if (gitmoji == current) {
+                initial = i + 1;
+            }
+        }
+        int selected = TerminalUi.pick("Select a gitmoji:", labels,
+                "Use arrow keys or type to filter, Enter to select, Esc to cancel", initial);
+        if (selected < 0) {
+            return current;
+        }
+        if (selected == 0) {
+            return null;
+        }
+        return Gitmojis.ALL.get(selected - 1);
+    }
+
+    /** Step 3: ask for the scope, showing the cached scopes first. */
+    public static String promptScope(Config config) {
+        List<String> cached = config.getCachedScopes();
+        if (!cached.isEmpty()) {
+            TerminalUi.println("Cached scopes: " + String.join(", ", cached));
+        }
+        String raw = TerminalUi.askLine("Scope (e.g. auth, api, ui — press Enter to skip): ");
+        String normalized = CommitData.normalizeScope(raw);
+        for (String candidate : cached) {
+            if (candidate.equalsIgnoreCase(normalized)) {
+                return candidate;
+            }
+        }
+        return normalized;
+    }
+
+    /** Step 4a: ask for the short description until something is entered. */
+    public static String promptDescription() {
         while (true) {
-            terminal.puts(org.jline.utils.InfoCmp.Capability.clear_screen);
-            terminal.flush();
-            terminal
-                    .writer()
-                    .println(
-                            "\n"
-                                    + LOGO
-                                    + "\nA CLI alternative for commitzen \n"
-                                    + "\nSelect the type of scope: ");
-            for (int i = 0; i < options.length; i++) {
-                if (i == selected) {
-                    terminal
-                            .writer()
-                            .println(
-                                    new AttributedString(
-                                            "> " + options[i],
-                                            AttributedStyle.DEFAULT.foreground(AttributedStyle.GREEN))
-                                            .toAnsi());
-                } else {
-                    terminal.writer().println(" " + options[i]);
-                }
+            String description = TerminalUi.askLine("Description (short summary of the change): ");
+            if (!description.isEmpty()) {
+                return description;
             }
-            terminal.writer().println("\nUse arrow keys to navigate, Enter to select");
-            terminal.flush();
+            TerminalUi.println("A description is required.");
+        }
+    }
 
-            // Read input
-            int c;
+    /** Step 5: ask for the optional body. Finish with a line containing only {@code .}. */
+    public static String promptBody() {
+        TerminalUi.println("Commit body (optional). Press Enter on an empty first line to skip,"
+                + " and end with a line containing only '.':");
+        List<String> lines = new ArrayList<>();
+        while (true) {
+            String prompt = lines.isEmpty() ? "Body: " : "  | ";
+            String line;
             try {
-                c = terminal.reader().read();
-                switch (c) {
-                    case 65: // Up arrow
-                        selected = (selected - 1 + options.length) % options.length;
-                        break;
-                    case 66: // Down arrow
-                        selected = (selected + 1) % options.length;
-                        break;
-                    case 13: // Enter
-                        terminal.close();
-                        return scopes[selected];
-                }
-            } catch (IOException e) {
-                LOGGER.error(String.format("Failed to read input: %s", e.getMessage()));
+                line = TerminalUi.readLine(prompt);
+            } catch (TerminalUi.EndOfInputException e) {
+                break;
+            }
+            if (".".equals(line.trim())) {
+                break;
+            }
+            lines.add(line);
+        }
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).trim().isEmpty()) {
+            lines.remove(lines.size() - 1);
+        }
+        return String.join("\n", lines).trim();
+    }
+
+    /** Step 4b: ask whether the change breaks compatibility. */
+    public static boolean promptBreaking() {
+        return TerminalUi.askYesNo("Does this commit have breaking changes?", false);
+    }
+
+    /** Asks how the breaking change should be described. An empty answer is allowed. */
+    public static String promptBreakingDescription() {
+        return TerminalUi.askLine("Breaking change description (press Enter to skip): ");
+    }
+
+    /** Step 6a: collect issue footers until a blank line. */
+    public static void promptIssues(CommitData data) {
+        TerminalUi.println("Issue references (e.g. 'Closes #123', 'Refs PROJ-456', or just 'PROJ-456')."
+                + " Press Enter on an empty line to finish:");
+        while (true) {
+            String line = TerminalUi.askLine("Issue: ");
+            if (line.isEmpty()) {
+                break;
+            }
+            CommitData.Issue issue = parseIssueEntry(line);
+            if (!issue.reference.trim().isEmpty()) {
+                data.issues.add(issue);
             }
         }
     }
 
-    public static String getDescription() {
-        Scanner sc = new Scanner(System.in);
-        String description = null;
-        System.out.print(
-                "Enter the commit description, the description is a short summary of the code changes"
-                        + " (maximum 92 characters): ");
-        description = sc.nextLine();
-        while (description.length() > 92 || description.isEmpty()) {
-            System.out.print(
-                    "The description is too long or empty, please enter a valid description: ");
-            description = sc.nextLine();
+    /** Parses flag values such as {@code --issue-references "Closes #1, PROJ-2"}. */
+    public static List<CommitData.Issue> parseIssueReferences(String text) {
+        List<CommitData.Issue> issues = new ArrayList<>();
+        if (text == null) {
+            return issues;
         }
-        // sc.close();
-        return description;
+        for (String entry : text.split("[,;\\n]+")) {
+            String clean = entry.trim();
+            if (!clean.isEmpty()) {
+                issues.add(parseIssueEntry(clean));
+            }
+        }
+        return issues;
     }
 
-    public static String getBreakingChanges(String message, boolean drawAttention) throws IOException {
-        Scanner sc = new Scanner(System.in);
-        String breakingChanges = null;
-        System.out.print("Does this commit have breaking changes? (y/n): ");
-        String hasBreakingChanges = sc.nextLine();
-        while (!("y".equals(hasBreakingChanges) || "n".equals(hasBreakingChanges)
-                || hasBreakingChanges.isEmpty())) {
-            System.out.print("Invalid input, please enter y or n: ");
-            hasBreakingChanges = sc.nextLine();
+    /** Parses one issue entry, defaulting the action to {@code Refs} when none was given. */
+    public static CommitData.Issue parseIssueEntry(String entry) {
+        String clean = entry == null ? "" : entry.trim();
+        if (clean.length() > 9 && clean.regionMatches(true, 0, "see also ", 0, 9)) {
+            return new CommitData.Issue("See also", clean.substring(9).trim());
         }
-        if ("y".equals(hasBreakingChanges)) {
-            if (!drawAttention) {
-                System.out.print("Draw Attention? (y/n): ");
-                drawAttention = "y".equals(sc.nextLine());
-            }
-            if (message.isEmpty() && !drawAttention) {
-                System.out.print(
-                        "A BREAKING CHANGE commit requires a body. Please enter a longer description of the"
-                                + " commit itself: ");
-                message = sc.nextLine();
-                while (message.isEmpty()) {
-                    System.out.print("The message is empty, please enter a valid message: ");
-                    message = sc.nextLine();
-                }
-            }
-            System.out.print("Describe the breaking changes: ");
-            breakingChanges = sc.nextLine();
-            while (breakingChanges.isEmpty() && !drawAttention) {
-                System.out.print(
-                        "The breaking changes is empty, please enter a valid breaking changes: ");
-                breakingChanges = sc.nextLine();
+        int split = firstWhitespace(clean);
+        if (split > 0) {
+            String action = canonicalAction(clean.substring(0, split));
+            if (action != null) {
+                return new CommitData.Issue(action, clean.substring(split).trim());
             }
         }
-
-        return breakingChanges;
+        return new CommitData.Issue("Refs", clean);
     }
 
-    private static String breakingChangesResult() throws IOException {
-        Terminal terminal = null;
-        terminal = TerminalBuilder.builder().system(true).build();
-        String[] options = { "yes", "no" };
-        if (terminal != null) {
-            int selected = 0;
-            while (true) {
-                terminal.puts(org.jline.utils.InfoCmp.Capability.clear_screen);
-                terminal.flush();
-                for (int i = 0; i < options.length; i++) {
-                    if (i == selected) {
-                        terminal
-                                .writer()
-                                .print(
-                                        new AttributedString(
-                                                "✔️  " + options[i],
-                                                AttributedStyle.DEFAULT.foreground(AttributedStyle.GREEN))
-                                                .toAnsi());
-                    } else {
-                        terminal.writer().print(" " + options[i]);
-                    }
-                }
-                terminal.writer().println();
-                terminal.flush();
-                // terminal.puts(Capability.clear_screen);
-
-                // Read input
-                int c;
-                try {
-                    c = terminal.reader().read();
-                    switch (c) {
-                        case 68: // Left arrow
-                            selected = (selected - 1 + options.length) % options.length;
-                            break;
-                        case 67: // Right arrow
-                            selected = (selected + 1) % options.length;
-                            break;
-                        case 13: // Enter
-                            terminal.close();
-                            return scopes[selected];
-                    }
-                } catch (IOException e) {
-                    LOGGER.error(String.format("Failed to read input: %s", e.getMessage()));
-                }
+    private static String canonicalAction(String candidate) {
+        for (String action : CommitTypes.ISSUE_ACTIONS) {
+            if (action.equalsIgnoreCase(candidate.trim())) {
+                return action;
             }
-        } else {
-            throw new RuntimeException("Failed to create terminal");
+        }
+        return null;
+    }
+
+    private static int firstWhitespace(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Step 6b: collect co-authors until a blank name. */
+    public static void promptCoAuthors(CommitData data) {
+        while (true) {
+            String name = TerminalUi.askLine("Co-author name (press Enter to finish): ");
+            if (name.isEmpty()) {
+                break;
+            }
+            String email = TerminalUi.askLine("Co-author email: ");
+            if (email.isEmpty()) {
+                TerminalUi.println("An email is required; this co-author was skipped.");
+                continue;
+            }
+            data.coAuthors.add(new CommitData.CoAuthor(name, email));
         }
     }
 
-    public static String getString(String scopeType, String scope, boolean drawAttention, String description,
-            String message, String breakingChanges, String issueReferences) {
-        String commit = "\"";
+    /** Step 6c: collect custom trailers until a blank token. */
+    public static void promptFooters(CommitData data) {
+        while (true) {
+            String token = TerminalUi.askLine("Trailer token (e.g. Signed-off-by, press Enter to finish): ");
+            if (token.isEmpty()) {
+                break;
+            }
+            String value = TerminalUi.askLine("Trailer value: ");
+            if (value.isEmpty()) {
+                TerminalUi.println("A value is required; this trailer was skipped.");
+                continue;
+            }
+            data.customFooters.add(new CommitData.Footer(token, value));
+        }
+    }
 
-        if (scopeType != null && !scopeType.isEmpty()) {
-            commit += scopeType;
+    /** Formats a short label such as {@code ✨ :sparkles:} for display. */
+    public static String describeGitmoji(String code) {
+        Gitmojis.Gitmoji gitmoji = Gitmojis.find(code);
+        if (gitmoji == null) {
+            return code == null || code.isEmpty() ? "(none)" : code;
         }
-        if (scope != null && !scope.isEmpty()) {
-            commit += " (" + scope + ")";
+        return gitmoji.emoji + " " + gitmoji.code;
+    }
+
+    /** Prints the message between markers so trailing spaces and blank lines stay visible. */
+    public static void printMessagePreview(String message) {
+        TerminalUi.println("\n--- commit message ---");
+        TerminalUi.println(message);
+        TerminalUi.println("--- end of message ---");
+    }
+
+    /** Prints linter findings in the website's wording. */
+    public static void printValidation(List<ValidationIssue> issues) {
+        if (issues == null || issues.isEmpty()) {
+            return;
         }
-        if (drawAttention) {
-            commit += "!";
+        TerminalUi.println("\nConventional Commits linter:");
+        for (ValidationIssue issue : issues) {
+            TerminalUi.println("  [" + issue.level.toUpperCase(Locale.ROOT) + "] " + issue.message);
         }
-        if (description != null && !description.isEmpty()) {
-            commit += ": " + description;
-        }
-        if (message != null && !message.isEmpty()) {
-            commit += "\n" + message;
-        }
-        if (breakingChanges != null && !breakingChanges.isEmpty()) {
-            commit += "\n" + "BREAKING CHANGE: " + breakingChanges;
-        }
-        if (issueReferences != null && !issueReferences.isEmpty()) {
-            commit += "\nIssue ref(s):" + issueReferences;
-        }
-        commit += "\"";
-        return commit;
     }
 }

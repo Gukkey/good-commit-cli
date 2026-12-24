@@ -2,62 +2,34 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-	<modelVersion>
-		4.0.0
-	</modelVersion>
-	<groupId>
-		com.goodcommit
-	</groupId>
-	<artifactId>
-		good-commit-cli
-	</artifactId>
-	<version>
-		1.0.2
-	</version>
-	<name>
-		good-commit-cli
-	</name>
-	<url>
-		https://github.com/Gukkey/good-commit-cli
-	</url>
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>com.goodcommit</groupId>
+	<artifactId>good-commit-cli</artifactId>
+	<version>1.1.1</version>
+	<name>good-commit-cli</name>
+	<url>https://github.com/Gukkey/good-commit-cli</url>
 	<properties>
-		<project.build.sourceEncoding>
-			UTF-8
-		</project.build.sourceEncoding>
-		<maven.compiler.source>
-			8
-		</maven.compiler.source>
-		<maven.compiler.target>
-			8
-		</maven.compiler.target>
-	</properties>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<maven.compiler.release>11</maven.compiler.release>
+		</properties>
 	<dependencies>
 		<!-- https://mvnrepository.com/artifact/info.picocli/picocli -->
 		<dependency>
-			<groupId>
-				info.picocli
-			</groupId>
-			<artifactId>
-				picocli
-			</artifactId>
-			<version>
-				4.7.6
-			</version>
-			<scope>
-				compile
-			</scope>
+			<groupId>info.picocli</groupId>
+			<artifactId>picocli</artifactId>
+			<version>4.7.6</version>
+			<scope>compile</scope>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.jline/jline -->
 		<dependency>
-			<groupId>
-				org.jline
-			</groupId>
-			<artifactId>
-				jline
-			</artifactId>
-			<version>
-				3.26.3
-			</version>
+			<groupId>org.jline</groupId>
+			<artifactId>jline</artifactId>
+			<version>3.26.3</version>
+		</dependency>
+				<dependency>
+			<groupId>com.google.code.gson</groupId>
+			<artifactId>gson</artifactId>
+			<version>2.10.1</version>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.slf4j/slf4j-api -->
 		<dependency>
@@ -66,13 +38,31 @@
 			<version>2.0.13</version>
 			<scope>compile</scope>
 		</dependency>
-		<!-- <dependency>
+		<dependency>
 			<groupId>org.slf4j</groupId>
-			<artifactId>slf4j-simple</artifactId>
+			<artifactId>slf4j-nop</artifactId>
 			<version>2.0.13</version>
-		</dependency> -->
+		</dependency>
+			<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>5.10.1</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.platform</groupId>
+			<artifactId>junit-platform-launcher</artifactId>
+			<version>1.10.1</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+			</resource>
+		</resources>
 		<pluginManagement>
 			<!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent
 			pom) -->
@@ -93,17 +83,13 @@
 					<artifactId>
 						maven-resources-plugin
 					</artifactId>
-					<version>
-						3.0.2
-					</version>
+					<version>3.3.1</version>
 				</plugin>
 				<plugin>
 					<artifactId>
 						maven-compiler-plugin
 					</artifactId>
-					<version>
-						3.8.0
-					</version>
+					<version>3.11.0</version>
 					<configuration>
 						<annotationProcessorPaths>
 							<path>
@@ -129,9 +115,7 @@
 					<artifactId>
 						maven-surefire-plugin
 					</artifactId>
-					<version>
-						2.22.1
-					</version>
+					<version>3.2.5</version>
 				</plugin>
 				<plugin>
 					<artifactId>
@@ -190,6 +174,11 @@
 						</archive>
 					</configuration>
 				</plugin>
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>versions-maven-plugin</artifactId>
+					<version>2.16.2</version>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -200,9 +189,7 @@
 				<artifactId>
 					maven-shade-plugin
 				</artifactId>
-				<version>
-					3.2.4
-				</version>
+				<version>3.6.0</version>
 				<executions>
 					<execution>
 						<phase>
@@ -215,11 +202,12 @@
 						</goals>
 						<configuration>
 							<transformers>
+						<transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
 								<transformer
 									implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
 									<mainClass>
 										com.goodcommit.MainCommand
-									</mainClass>
+									</mainClass><manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>
 								</transformer>
 							</transformers>
 						</configuration>
@@ -234,13 +222,47 @@
 					maven-compiler-plugin
 				</artifactId>
 				<configuration>
-					<source>
-						9
-					</source>
-					<target>
-						9
-					</target>
+					<release>11</release>
 				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>com.akathist.maven.plugins.launch4j</groupId>
+				<artifactId>launch4j-maven-plugin</artifactId>
+				<version>2.7.0</version>
+				<executions>
+					<execution>
+						<id>launch4j</id>
+						<phase>package</phase>
+						<goals>
+							<goal>launch4j</goal>
+						</goals>
+						<configuration>
+							<headerType>console</headerType>
+							<jar>${project.build.directory}/${project.build.finalName}.jar</jar>
+							<outfile>${project.build.directory}/good-commit-cli.exe</outfile>
+							<errTitle>good-commit</errTitle>
+							<classPath>
+								<mainClass>com.goodcommit.MainCommand</mainClass>
+							</classPath>
+							<jre>
+								<minVersion>11</minVersion>
+								<requires64Bit>true</requires64Bit>
+							<opts>
+								<opt>--enable-native-access=ALL-UNNAMED</opt>
+							</opts>
+							</jre>
+							<versionInfo>
+								<fileVersion>${project.version}.0</fileVersion>
+								<txtFileVersion>${project.version}</txtFileVersion>
+								<productVersion>${project.version}.0</productVersion>
+								<txtProductVersion>${project.version}</txtProductVersion>
+								<productName>Good Commit</productName>
+								<internalName>good-commit</internalName>
+								<originalFilename>good-commit-cli.exe</originalFilename>
+							</versionInfo>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
