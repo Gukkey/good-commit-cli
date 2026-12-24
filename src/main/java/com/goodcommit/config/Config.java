@@ -61,8 +61,6 @@ public final class Config {
             + "# feat(api): add pagination to the users endpoint\n"
             + "\n";
 
-    private static final String ENV_API_KEY = "OPENCODE_API_KEY";
-
     private final Path file;
     private final Properties properties = new Properties();
 

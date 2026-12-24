@@ -8,7 +8,7 @@ target/
 good-commit/*.nupkg
 
 # local build notes
-BUILDING.md
+dependency-reduced-pom.xml
 
 manifests/
 .good-commit.md

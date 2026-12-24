@@ -5,5 +5,5 @@
   "license": "MIT",
   "url": "https://github.com/Gukkey/good-commit-cli/releases/download/v2.0.0/good-commit-cli.exe",
   "hash": "de0a388055b3f90b69544dd497550ce336e660445c5eacfea6badb6f4ada7e8a",
-  "bin": "good-commit-cli.exe"
+  "bin": [["good-commit-cli.exe", "good-commit"]]
 }

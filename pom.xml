@@ -126,32 +126,6 @@
 					</version>
 				</plugin>
 				<plugin>
-					<artifactId>
-						maven-deploy-plugin
-					</artifactId>
-					<version>
-						2.8.2
-					</version>
-				</plugin>
-				<!-- site lifecycle, see
-				https://maven.apache.org/ref/current/maven-core/lifecycles.html#site_Lifecycle -->
-				<plugin>
-					<artifactId>
-						maven-site-plugin
-					</artifactId>
-					<version>
-						3.7.1
-					</version>
-				</plugin>
-				<plugin>
-					<artifactId>
-						maven-project-info-reports-plugin
-					</artifactId>
-					<version>
-						3.0.0
-					</version>
-				</plugin>
-				<plugin>
 					<groupId>
 						org.apache.maven.plugins
 					</groupId>
@@ -161,18 +135,6 @@
 					<version>
 						3.2.0
 					</version>
-					<configuration>
-						<archive>
-							<manifest>
-								<addClasspath>
-									true
-								</addClasspath>
-								<mainClass>
-									com.goodcommit.MainCommand
-								</mainClass>
-							</manifest>
-						</archive>
-					</configuration>
 				</plugin>
 				<plugin>
 					<groupId>org.codehaus.mojo</groupId>
@@ -201,6 +163,7 @@
 							</goal>
 						</goals>
 						<configuration>
+							<createDependencyReducedPom>false</createDependencyReducedPom>
 							<transformers>
 						<transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
 								<transformer
