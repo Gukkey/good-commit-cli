@@ -62,7 +62,8 @@ jobs:
           maven-version: 3.9.6
 
       - name: Bump version and build (jar + exe)
-        run: mvn versions:set -DnewVersion=${{ steps.version.outputs.version }} clean package
+        shell: pwsh
+        run: mvn versions:set "-DnewVersion=${{ steps.version.outputs.version }}" clean package
 
       - name: Compute SHA256 of exe
         id: checksum
