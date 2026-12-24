@@ -4,8 +4,11 @@ name: Release on merge
 #   bump:major -> 2.0.0, bump:minor -> 1.2.0, bump:patch -> 1.1.2
 # No label means no release: nothing is built or pushed to Chocolatey.
 
+# pull_request_target (not pull_request) so the merge event reliably triggers the
+# workflow and always runs the trusted copy on the base branch. We never check out the
+# PR's code, only main, and only read the PR's labels.
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
     branches: [main]
 
@@ -21,6 +24,8 @@ jobs:
       skip: ${{ steps.next.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Compute the next version from the bump label
         id: next
