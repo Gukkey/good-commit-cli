@@ -53,7 +53,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          # launch4j-maven-plugin 2.7.0 requires Java 17+ to run Maven (the project still
+          # compiles to Java 11 via maven.compiler.release).
+          java-version: '17'
           cache: maven
 
       - name: Setup Maven
