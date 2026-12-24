@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.goodcommit</groupId>
 	<artifactId>good-commit-cli</artifactId>
-	<version>2.0.0</version>
+	<version>main</version>
 	<name>good-commit-cli</name>
 	<url>https://github.com/Gukkey/good-commit-cli</url>
 	<properties>
