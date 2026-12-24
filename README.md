@@ -162,7 +162,7 @@ are sent to OpenCode. Nothing is sent in manual mode or with `--dry-run` before 
 ```text
 # Build the shaded jar only
 mvn clean package
-java -jar target/good-commit-cli-1.1.1.jar --help
+java -jar target/good-commit-cli-<version>.jar --help
 
 # Bump the version AND build the jar + .exe in one step
 mvn versions:set -DnewVersion=1.2.0 clean package
