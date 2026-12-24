@@ -1,0 +1,54 @@
+name: Release on merge
+
+# Merges a PR into main and releases only when the PR carries a bump:* label:
+#   bump:major -> 2.0.0, bump:minor -> 1.2.0, bump:patch -> 1.1.2
+# No label means no release: nothing is built or pushed to Chocolatey.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      skip: ${{ steps.next.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute the next version from the bump label
+        id: next
+        shell: bash
+        run: |
+          LABELS='${{ toJSON(github.event.pull_request.labels) }}'
+          BUMP=$(printf '%s' "$LABELS" | grep -o 'bump:\(major\|minor\|patch\)' | head -n1 | cut -d: -f2)
+          if [ -z "$BUMP" ]; then
+            echo "No bump:major / bump:minor / bump:patch label on this PR; skipping the release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CURRENT=$(grep -m1 '<version>' pom.xml | sed -e 's/.*<version>//' -e 's#</version>.*##')
+          echo "Current version: $CURRENT (bump: $BUMP)"
+
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          case "$BUMP" in
+            major) NEXT="$((MAJOR+1)).0.0" ;;
+            minor) NEXT="$MAJOR.$((MINOR+1)).0" ;;
+            *)     NEXT="$MAJOR.$MINOR.$((PATCH+1))" ;;
+          esac
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    if: needs.version.outputs.skip != 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
