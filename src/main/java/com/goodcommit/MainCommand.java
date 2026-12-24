@@ -61,13 +61,21 @@ import picocli.CommandLine.Parameters;
                 "Anything else is forwarded to `git commit`."})
 public final class MainCommand implements Runnable {
 
-    private static final String LOGO =
-            " ██████╗  ██████╗  ██████╗ ██████╗      ██████╗ ██████╗ ███╗   ███╗███╗   ███╗██╗████████╗     ██████╗██╗     ██╗\n"
-                    + "██╔════╝ ██╔═══██╗██╔═══██╗██╔══██╗    ██╔════╝██╔═══██╗████╗ ████║████╗ ████║██║╚══██╔══╝    ██╔════╝██║     ██║\n"
-                    + "██║  ███╗██║   ██║██║   ██║██║  ██║    ██║     ██║   ██║██╔████╔██║██╔████╔██║██║   ██║       ██║     ██║     ██║\n"
-                    + "██║   ██║██║   ██║██║  ██║    ██║     ██║   ██║██║╚██╔╝██║██║╚██╔╝██║██║   ██║       ██║     ██║     ██║\n"
-                    + "╚██████╔╝╚██████╔╝╚██████╔╝██████╔╝    ╚██████╗╚██████╔╝██║ ╚═╝ ██║██║ ╚═╝ ██║██║   ██║       ╚██████╗███████╗██║\n"
-                    + " ╚═════╝  ╚═════╝  ╚═════╝ ╚═════╝      ╚═════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚═╝╚═╝   ╚═╝        ╚═════╝╚══════╝╚═╝";
+    private static final String LOGO = loadBanner();
+
+    /** The startup banner, loaded from the shipped {@code banner.txt} resource. Empty hides it. */
+    private static String loadBanner() {
+        try (InputStream input = MainCommand.class.getResourceAsStream("/banner.txt")) {
+            if (input == null) {
+                return "";
+            }
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("\r\n", "\n")
+                    .stripTrailing();
+        } catch (IOException e) {
+            return "";
+        }
+    }
 
     @Option(names = {"--scope-type"}, arity = "0..1", paramLabel = "type", description = "Commit type (feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert)")
     private String scopeType;
@@ -159,6 +167,10 @@ public final class MainCommand implements Runnable {
         if (showVersion) {
             printVersion();
             return;
+        }
+
+        if (!LOGO.isEmpty()) {
+            TerminalUi.println("\n" + LOGO + "\n");
         }
 
         Config config = Config.load();
@@ -437,7 +449,7 @@ public final class MainCommand implements Runnable {
                            boolean typeProvided, boolean scopeProvided, boolean descriptionProvided,
                            boolean breakingProvided, boolean bodyProvided, boolean issuesProvided,
                            boolean gitmojiProvided) {
-        TerminalUi.println("\n" + LOGO + "\n\nA CLI alternative for commitzen\n");
+        TerminalUi.println("\nA CLI alternative for commitzen\n");
 
         boolean gitmojiChosen = gitmojiProvided;
         if (!typeProvided) {
