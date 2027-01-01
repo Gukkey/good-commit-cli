@@ -24,6 +24,31 @@ from your staged changes and edit it before committing.
 - Git
 - Java 11 or newer to run the jar (the `.exe` releases bundle their own runtime)
 
+# Installation
+
+## Linux / macOS
+
+Download the latest `good-commit-cli-<version>.jar` from the
+[GitHub Releases](https://github.com/Gukkey/good-commit-cli/releases) page, then run it
+with a JRE 11+:
+
+```sh
+java --enable-native-access=ALL-UNNAMED -jar good-commit-cli-<version>.jar --help
+```
+
+A convenience launcher is provided in `scripts/good-commit`. Copy it next to the jar
+(named `good-commit-cli.jar`) and make it executable:
+
+```sh
+chmod +x good-commit
+./good-commit --manual
+```
+
+## Windows
+
+Download `good-commit-cli.exe` from the GitHub Releases page and run it directly — no
+separate Java install is required.
+
 # Usage
 
 ## Manual mode (no key needed)

@@ -71,12 +71,14 @@ jobs:
         shell: pwsh
         run: mvn versions:set "-DnewVersion=${{ steps.version.outputs.version }}" clean package
 
-      - name: Create GitHub Release and upload exe
+      - name: Create GitHub Release and upload exe and jar
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: v${{ steps.version.outputs.version }}
-          files: target/good-commit-cli.exe
+          files: |
+            target/good-commit-cli.exe
+            target/good-commit-cli-${{ steps.version.outputs.version }}.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
